@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState } from "react";
 import {
   initialSelection,
   lineKey,
@@ -32,7 +32,11 @@ export function SelectionProvider({ children }: { children: React.ReactNode }) {
   const [state, rawDispatch] = useReducer(selectionReducer, initialSelection);
   const [lastAdded, setLastAdded] = useState<SelectionContextValue["lastAdded"]>(null);
   const [trayOpen, setTrayOpen] = useState(false);
-  const hydrated = useRef(false);
+  // State, not a ref: persisting must wait for the render that already contains
+  // the hydrated selection. With a ref, the save effect ran in the same commit as
+  // the load and wrote the empty initial state back — and under Strict Mode's
+  // double-run the second load then read that empty value and wiped the selection.
+  const [hydrated, setHydrated] = useState(false);
 
   // Hydrate once on mount. Done in an effect (not lazy init) to keep SSR markup stable.
   useEffect(() => {
@@ -42,17 +46,18 @@ export function SelectionProvider({ children }: { children: React.ReactNode }) {
     } catch {
       /* storage unavailable or corrupt — start fresh */
     }
-    hydrated.current = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time sync from localStorage after mount
+    setHydrated(true);
   }, []);
 
   useEffect(() => {
-    if (!hydrated.current) return;
+    if (!hydrated) return;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       /* quota / private mode — non-critical */
     }
-  }, [state]);
+  }, [state, hydrated]);
 
   const dispatch = useCallback((action: SelectionAction) => {
     rawDispatch(action);
