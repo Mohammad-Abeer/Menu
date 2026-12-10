@@ -1,0 +1,225 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------ */
+/* Design tokens                                                       */
+/* ------------------------------------------------------------------ */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces Variable", ui-serif, Georgia, serif;
+
+  --color-ink: #07070a;
+  --color-ink-2: #0d0d12;
+  --color-ink-3: #15151c;
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-line-strong: rgb(255 255 255 / 0.16);
+  --color-fg: #f4f2ee;
+  --color-muted: #a19fa8;
+  --color-faint: #6c6a74;
+
+  /* Brand iridescence, sampled from the Select Lounge mark */
+  --color-iris-violet: #a78bfa;
+  --color-iris-pink: #f0abfc;
+  --color-iris-teal: #5eead4;
+  --color-iris-blue: #818cf8;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --animate-orb: orb-spin 14s linear infinite;
+  --animate-float: float 8s ease-in-out infinite;
+  --animate-rise: rise 0.9s var(--ease-out-expo) both;
+  --animate-pop: pop 0.45s var(--ease-out-expo);
+
+  @keyframes pop {
+    40% {
+      transform: scale(1.18);
+    }
+  }
+
+  @keyframes orb-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0);
+    }
+    50% {
+      transform: translate3d(0, -10px, 0);
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+      filter: blur(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Base                                                                */
+/* ------------------------------------------------------------------ */
+@layer base {
+  :root {
+    color-scheme: dark;
+    --header-h: 0px;
+  }
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 9rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-ink text-fg font-sans antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-iris-violet) 45%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-iris-teal);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  dialog::backdrop {
+    background: rgb(3 3 6 / 0.7);
+    backdrop-filter: blur(6px);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Utilities                                                           */
+/* ------------------------------------------------------------------ */
+@utility text-iris {
+  background-image: linear-gradient(
+    100deg,
+    var(--color-iris-pink),
+    var(--color-iris-violet) 35%,
+    var(--color-iris-blue) 60%,
+    var(--color-iris-teal)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility bg-iris {
+  background-image: linear-gradient(
+    120deg,
+    var(--color-iris-pink),
+    var(--color-iris-violet) 35%,
+    var(--color-iris-blue) 60%,
+    var(--color-iris-teal)
+  );
+}
+
+/* Gradient hairline border that lights up on hover/focus. */
+@utility iris-border {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(
+      140deg,
+      color-mix(in oklab, var(--color-iris-pink) 70%, transparent),
+      transparent 40%,
+      transparent 60%,
+      color-mix(in oklab, var(--color-iris-teal) 70%, transparent)
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 0.4s var(--ease-out-expo);
+    pointer-events: none;
+    z-index: -1;
+  }
+  &:hover::before,
+  &:focus-within::before,
+  &[data-active="true"]::before {
+    opacity: 1;
+  }
+}
+
+@utility grain {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.06;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Native <dialog> drawer + modal motion */
+@utility dialog-drawer {
+  margin: 0 0 0 auto;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: min(440px, 100vw);
+  max-width: 100vw;
+  translate: 100% 0;
+  transition:
+    translate 0.45s var(--ease-out-expo),
+    display 0.45s allow-discrete,
+    overlay 0.45s allow-discrete;
+  &[open] {
+    translate: 0 0;
+    @starting-style {
+      translate: 100% 0;
+    }
+  }
+}
+
+@utility dialog-pop {
+  opacity: 0;
+  scale: 0.96;
+  transition:
+    opacity 0.3s var(--ease-out-expo),
+    scale 0.3s var(--ease-out-expo),
+    display 0.3s allow-discrete,
+    overlay 0.3s allow-discrete;
+  &[open] {
+    opacity: 1;
+    scale: 1;
+    @starting-style {
+      opacity: 0;
+      scale: 0.96;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
